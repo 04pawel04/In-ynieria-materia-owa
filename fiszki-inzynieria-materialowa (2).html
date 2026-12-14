@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fiszki + Gra Rezystory | Inżynieria Materiałowa</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --accent: #0ea5e9;
+      --accent2: #16a34a;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding-top: 8px;
+    }
+    header h1 {
+      font-size: 1.7rem;
+      margin-bottom: 4px;
+      color: #0369a1;
+    }
+    header p { color: var(--muted); font-size: 0.95rem; }
+
+    /* MENU */
+    .menu {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 700px) {
+      .menu { grid-template-columns: 1fr; }
+    }
+    .menu-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .menu-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.12);
+    }
+    .menu-btn.active {
+      border-color: var(--accent);
+      background: #e0f2fe;
+    }
+    .menu-btn h2 { font-size: 1.15rem; margin-bottom: 6px; }
+    .menu-btn p { color: var(--muted); font-size: 0.85rem; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* BUTTONS */
+    .btn {
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #cbd5e1; }
+    .btn.primary { background: var(--accent); color: white; font-weight: 600; }
+    .btn.primary:hover { background: #0284c7; }
+    .btn.success { background: var(--accent2); color: white; font-weight: 600; }
+    .btn.success:hover { background: #15803d; }
+    .btn.danger { background: var(--danger); color: white; }
+    .btn.danger:hover { background: #b91c1c; }
+    .btn.outline {
+      background: transparent;
+      border: 2px solid var(--border);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* FLASHCARDS */
+    .flash-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .progress-bar {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 0.3s;
+    }
+    .stats {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+    .stats strong { color: var(--text); }
+
+    .card-container {
+      perspective: 1000px;
+      max-width: 540px;
+      margin: 0 auto 20px;
+      height: 300px;
+    }
+    .flashcard {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s;
+      cursor: pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .card-front {
+      background: var(--card);
+      border: 2px solid var(--border);
+    }
+    .card-back {
+      background: #e0f2fe;
+      border: 2px solid var(--accent);
+      transform: rotateY(180deg);
+    }
+    .card-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .card-content {
+      font-size: 1.2rem;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    .card-back .card-content { font-size: 1.1rem; }
+
+    .nav-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .status-info {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 24px;
+    }
+
+    /* QUIZ */
+    .quiz-question {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .quiz-question h3 {
+      font-size: 1.15rem;
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .quiz-option {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+      font-size: 0.98rem;
+    }
+    .quiz-option:hover { border-color: var(--accent); background: #f0f9ff; }
+    .quiz-option.selected { border-color: var(--accent); background: #e0f2fe; }
+    .quiz-option.correct { border-color: var(--accent2); background: #dcfce7; }
+    .quiz-option.wrong { border-color: var(--danger); background: #fee2e2; }
+    .quiz-feedback {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      min-height: 28px;
+      margin: 12px 0;
+    }
+    .quiz-feedback.correct { color: var(--accent2); }
+    .quiz-feedback.wrong { color: var(--danger); }
+    .quiz-score {
+      text-align: center;
+      margin-bottom: 16px;
+      font-size: 1.05rem;
+    }
+    .quiz-score span { font-weight: 700; color: var(--accent); }
+
+    /* RESISTOR GAME */
+    .resistor-display {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 28px 20px;
+      text-align: center;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .resistor-body {
+      display: inline-flex;
+      align-items: center;
+      background: linear-gradient(to bottom, #e8c99b, #d4a574);
+      height: 64px;
+      width: 300px;
+      border-radius: 6px;
+      position: relative;
+      margin: 18px 0;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+    }
+    .resistor-body::before, .resistor-body::after {
+      content: '';
+      position: absolute;
+      width: 36px;
+      height: 7px;
+      background: #94a3b8;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .resistor-body::before { left: -32px; }
+    .resistor-body::after { right: -32px; }
+    .band {
+      width: 14px;
+      height: 64px;
+      margin: 0 4px;
+    }
+    .band:first-of-type { margin-left: 24px; }
+    .band.tolerance { margin-left: 18px; }
+
+    .guess-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .guess-area input {
+      background: var(--card);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      width: 140px;
+      text-align: center;
+    }
+    .guess-area input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .unit-select {
+      background: var(--card);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    .feedback {
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 600;
+      min-height: 30px;
+      margin-bottom: 14px;
+    }
+    .feedback.correct { color: var(--accent2); }
+    .feedback.wrong { color: var(--danger); }
+
+    .score-board {
+      text-align: center;
+      margin-bottom: 14px;
+      font-size: 1.05rem;
+    }
+    .score-board span { color: var(--accent); font-weight: 700; }
+
+    /* COLOR TABLE */
+    .table-toggle {
+      text-align: center;
+      margin: 16px 0 10px;
+    }
+    .color-table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+      display: none;
+    }
+    .color-table-wrap.visible { display: block; }
+    .color-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      background: var(--card);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .color-table th, .color-table td {
+      padding: 7px 6px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    .color-table th {
+      background: #1e293b;
+      color: white;
+      font-weight: 600;
+    }
+    .color-table tr:nth-child(even) { background: #f8fafc; }
+    .swatch {
+      display: inline-block;
+      width: 18px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid #94a3b8;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Inżynieria Materiałowa</h1>
+      <p>Fiszki • Test • Gra: kod kolorów rezystorów</p>
+    </header>
+
+    <div class="menu">
+      <div class="menu-btn active" onclick="showSection('fiszki')" id="btn-fiszki">
+        <h2>📚 Fiszki</h2>
+        <p>Nauka definicji i faktów</p>
+      </div>
+      <div class="menu-btn" onclick="showSection('test')" id="btn-test">
+        <h2>📝 Test</h2>
+        <p>Pytania A / B / C / D</p>
+      </div>
+      <div class="menu-btn" onclick="showSection('rezystory')" id="btn-rezystory">
+        <h2>🎨 Gra: Rezystory</h2>
+        <p>Kod kolorów 5-paskowy</p>
+      </div>
+    </div>
+
+    <!-- ========== FISZKI ========== -->
+    <div id="section-fiszki" class="section active">
+      <div class="flash-controls">
+        <button class="btn" onclick="shuffleCards()">Losuj kolejność</button>
+        <button class="btn" onclick="resetProgress()">Reset postępu</button>
+        <button class="btn outline" onclick="toggleOnlyUnknown()" id="btnOnlyUnknown">Pokaż tylko nieznane</button>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div class="stats" id="stats">0 / 0</div>
+
+      <div class="card-container">
+        <div class="flashcard" id="flashcard" onclick="flipCard()">
+          <div class="card-face card-front">
+            <div class="card-label">Pytanie</div>
+            <div class="card-content" id="cardQuestion">Ładowanie...</div>
+          </div>
+          <div class="card-face card-back">
+            <div class="card-label">Odpowiedź</div>
+            <div class="card-content" id="cardAnswer"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn" onclick="prevCard()">← Poprzednia</button>
+        <button class="btn danger" id="btnMarkUnknown" onclick="markUnknown()">Nie umiem</button>
+        <button class="btn success" id="btnMarkKnown" onclick="markKnown()">Umiem ✓</button>
+        <button class="btn" onclick="nextCard()">Następna →</button>
+      </div>
+      <div class="status-info" id="statusInfo"></div>
+    </div>
+
+    <!-- ========== TEST ========== -->
+    <div id="section-test" class="section">
+      <div class="quiz-score">
+        Wynik: <span id="quizScore">0</span> / <span id="quizTotal">0</span>
+        &nbsp;•&nbsp; Pytanie <span id="quizNum">1</span>
+      </div>
+
+      <div class="quiz-question">
+        <h3 id="quizQuestionText">Ładowanie pytania...</h3>
+        <div class="quiz-options" id="quizOptions"></div>
+      </div>
+
+      <div class="quiz-feedback" id="quizFeedback"></div>
+
+      <div class="nav-buttons">
+        <button class="btn primary" id="btnCheckQuiz" onclick="checkQuizAnswer()">Sprawdź</button>
+        <button class="btn" id="btnNextQuiz" onclick="nextQuizQuestion()" style="display:none;">Następne pytanie →</button>
+        <button class="btn outline" onclick="restartQuiz()">Od nowa</button>
+      </div>
+    </div>
+
+    <!-- ========== GRA REZYSTORY ========== -->
+    <div id="section-rezystory" class="section">
+      <div class="score-board">
+        Punkty: <span id="score">0</span> &nbsp;|&nbsp; Seria: <span id="streak">0</span>
+      </div>
+
+      <div class="resistor-display">
+        <div style="color: var(--muted); font-size: 0.9rem; margin-bottom: 6px;">Jaka jest wartość tego rezystora? (5 pasków)</div>
+        <div class="resistor-body" id="resistorBody"></div>
+        <div id="bandInfo" style="color: var(--muted); font-size: 0.85rem;"></div>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+
+      <div class="guess-area">
+        <input type="number" id="guessValue" placeholder="Wartość" step="any">
+        <select class="unit-select" id="guessUnit">
+          <option value="1">Ω</option>
+          <option value="1000">kΩ</option>
+          <option value="1000000">MΩ</option>
+        </select>
+        <button class="btn primary" onclick="checkGuess()">Sprawdź</button>
+        <button class="btn" onclick="newResistor()">Następny</button>
+      </div>
+
+      <div class="table-toggle">
+        <button class="btn outline" onclick="toggleColorTable()" id="btnToggleTable">Pokaż tabelę kolorów</button>
+      </div>
+
+      <div class="color-table-wrap" id="colorTableWrap">
+        <table class="color-table">
+          <thead>
+            <tr>
+              <th>KOLOR</th>
+              <th>PASEK 1</th>
+              <th>PASEK 2</th>
+              <th>PASEK 3</th>
+              <th>MNOŻNIK</th>
+              <th>TOLERANCJA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="swatch" style="background:#1a1a1a"></span>Czarny</td>
+              <td>0</td><td>0</td><td>0</td><td>1 Ω</td><td>—</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#964B00"></span>Brązowy</td>
+              <td>1</td><td>1</td><td>1</td><td>10 Ω</td><td>± 1% (F)</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#dc2626"></span>Czerwony</td>
+              <td>2</td><td>2</td><td>2</td><td>100 Ω</td><td>± 2% (G)</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#f97316"></span>Pomarańcz</td>
+              <td>3</td><td>3</td><td>3</td><td>1 kΩ</td><td>—</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#eab308"></span>Żółty</td>
+              <td>4</td><td>4</td><td>4</td><td>10 kΩ</td><td>—</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#22c55e"></span>Zielony</td>
+              <td>5</td><td>5</td><td>5</td><td>100 kΩ</td><td>± 0,5% (D)</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#3b82f6"></span>Niebieski</td>
+              <td>6</td><td>6</td><td>6</td><td>1 MΩ</td><td>± 0,25% (C)</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#a855f7"></span>Fioletowy</td>
+              <td>7</td><td>7</td><td>7</td><td>10 MΩ</td><td>± 0,10% (B)</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#6b7280"></span>Szary</td>
+              <td>8</td><td>8</td><td>8</td><td>—</td><td>± 0,05%</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#f8fafc;border-color:#94a3b8"></span>Biały</td>
+              <td>9</td><td>9</td><td>9</td><td>—</td><td>—</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#fbbf24"></span>Złoty</td>
+              <td>—</td><td>—</td><td>—</td><td>0,1</td><td>± 5% (J)</td>
+            </tr>
+            <tr>
+              <td><span class="swatch" style="background:#94a3b8"></span>Srebrny</td>
+              <td>—</td><td>—</td><td>—</td><td>0,01</td><td>± 10% (K)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DANE FISZEK ====================
+    const allCards = [
+      { q: "Co to jest przewodnictwo elektryczne?", a: "Przenoszenie ładunków elektrycznych w substancji pod wpływem zewnętrznego pola elektrycznego." },
+      { q: "Jakie wielkości charakteryzują przewodnictwo elektryczne?", a: "Przewodność elektryczna G, konduktywność [S/m], rezystywność [Ω·m], natężenie prądu, napięcie." },
+      { q: "Co to jest konduktywność?", a: "Przewodność elektryczna właściwa [S/m]. Zależy od ruchliwości nośników, ich koncentracji oraz temperatury." },
+      { q: "Co to jest rezystywność?", a: "Opór elektryczny właściwy [Ω·m] – określa ilościowo zdolność materiału do przewodzenia prądu elektrycznego." },
+      { q: "Jakie są trzy główne grupy materiałów ze względu na konduktywność?", a: "Przewodniki, półprzewodniki, dielektryki (izolatory)." },
+      { q: "Jak zmienia się konduktywność metali ze wzrostem temperatury?", a: "Maleje, ponieważ maleje ruchliwość nośników." },
+      { q: "Jak zmienia się konduktywność półprzewodników samoistnych ze wzrostem temperatury?", a: "Rośnie eksponencjalnie." },
+      { q: "Co charakteryzuje przewodniki pod względem przerwy energetycznej?", a: "Brak przerwy energetycznej (pasmo zabronione)." },
+      { q: "Jaka jest typowa wartość przerwy energetycznej w półprzewodnikach?", a: "Nie przekracza ok. 2 eV." },
+      { q: "Co jest najważniejszym parametrem dielektryków?", a: "Przenikalność elektryczna." },
+      { q: "Czym różnią się półprzewodniki od przewodników i izolatorów?", a: "Silną zależnością konduktywności od koncentracji domieszek oraz wrażliwością na temperaturę i domieszkowanie." },
+      { q: "Co to jest przenikalność magnetyczna?", a: "Zdolność materiału do zmiany indukcji magnetycznej na skutek zmian natężenia pola magnetycznego." },
+      { q: "Jakie struktury ciał stałych wyróżniamy?", a: "Monokryształy, polikryształy, ciała amorficzne." },
+      { q: "Co to jest monokryształ?", a: "Materiał o uporządkowaniu przestrzennym w całej objętości." },
+      { q: "Co to jest anizotropia?", a: "Zależność właściwości kryształu od kierunku (orientacji przestrzennej)." },
+      { q: "Co to jest polimorfizm / alotropia?", a: "Występowanie materiału w różnych sieciach przestrzennych w zależności od temperatury i ciśnienia." },
+      { q: "Z jakich materiałów wykonuje się elementy rezystywne?", a: "Metale i ich stopy, materiały półprzewodnikowe, odmiany węgla (grafit, sadza)." },
+      { q: "Jakie właściwości powinien mieć idealny materiał przewodowy?", a: "Wysoka konduktywność, wytrzymałość na rozciąganie, giętkość, przewodność cieplna, odporność na korozję, niski koszt." },
+      { q: "Które metale częściowo spełniają wymagania materiałów przewodowych?", a: "Miedź, aluminium, brązy, żelazo (stal)." },
+      { q: "Jak wygląda wzór na temperaturowy współczynnik rezystancji (TWR)?", a: "RT = R0 (1 + α · ΔT)" },
+      { q: "Jakie są przykładowe wartości TWR dla metali?", a: "Żelazo: 6,5·10⁻³; Miedź: 3,9·10⁻³; Srebro: 4,1·10⁻³; Manganin: 3·10⁻⁵ [1/K]." },
+      { q: "Jak wygląda zależność rezystancji od temperatury dla termistorów NTC?", a: "RT = R0 · exp(Wg / 2kT), gdzie k = 8,61·10⁻⁵ eV/K" },
+      { q: "Co to jest zjawisko naskórkowości?", a: "Wypieranie prądu zmiennego na powierzchnię przewodnika (skin effect)." },
+      { q: "Jakie metale stosuje się na przewody elektryczne?", a: "Miedź, aluminium, złoto." },
+      { q: "Do czego stosuje się platynę i nikiel?", a: "Do budowy termorezystorów (platyna ~773 K, nikiel ~573 K)." },
+      { q: "Do czego stosuje się wolfram?", a: "Żarniki żarówek i lamp fluorescencyjnych." },
+      { q: "Co to jest manganin?", a: "Stop (Cu + Mn + Ni) do precyzyjnych rezystorów pomiarowych – bardzo mały TWR." },
+      { q: "Co to jest konstantan?", a: "Stop miedzi i niklu stosowany na rezystory precyzyjne i pomiarowe." },
+      { q: "Co to jest nikrochrom?", a: "Stop niklu i chromu – rezystory drutowe i grzejne." },
+      { q: "Co to jest rezystor?", a: "Element pasywny, w którym energia elektryczna zamienia się na cieplną. Ogranicza prąd." },
+      { q: "Co to jest konduktancja?", a: "Odwrotność rezystancji. Jednostka: Siemens [S]." },
+      { q: "Jakie elementy pasożytnicze ma model rezystora?", a: "Pojemność rozproszona, indukcyjność konstrukcyjna, indukcyjność doprowadzeń." },
+      { q: "Co to jest częstotliwość graniczna rezystora?", a: "Częstotliwość, przy której |Z| maleje o 3 dB względem rezystancji." },
+      { q: "Jakie są podstawowe parametry charakterystyczne rezystorów?", a: "Rezystancja znamionowa (+ tolerancja), moc znamionowa, stabilność czasowa, TWR, NWR." },
+      { q: "Co to jest NWR?", a: "Napięciowy współczynnik rezystancji – odchylenie od liniowości i(u). NWR = (1/R)·ΔR/ΔU" },
+      { q: "Co to jest szereg E6 i jego tolerancja?", a: "10, 15, 22, 33, 47, 68. Tolerancja ±20%." },
+      { q: "Co to jest szereg E12 i jego tolerancja?", a: "10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82. Tolerancja ±10%." },
+      { q: "Co oznacza litera w oznaczeniu rezystora (np. 3K3)?", a: "Zastępuje przecinek i podaje mnożnik: R=10⁰, K=10³, M=10⁶, G=10⁹." },
+      { q: "Co oznacza 3K3?", a: "3,3 kΩ" },
+      { q: "Co oznacza 1R0?", a: "1 Ω" },
+      { q: "Co oznacza M10?", a: "0,1 MΩ (100 kΩ)" },
+      { q: "Jakie są oznaczenia tolerancji literami?", a: "F=1%, G=2%, J=5%, K=10%, M=20%, D=0,5%, C=0,25%, B=0,1%." },
+      { q: "Jak dzielimy rezystory ze względu na budowę?", a: "Węglowe warstwowe, metalowe warstwowe, precyzyjne drutowe." },
+      { q: "Jakie są rodzaje matryc rezystorowych SMD?", a: "SIL (Single in Line) i DIL (Dual in Line)." },
+      { q: "Czym charakteryzują się rezystory zmienne?", a: "Trzy końcówki. Rezystancja między wyprowadzeniem a ślizgaczem zależy od położenia ślizgacza." },
+      { q: "Jakie są rodzaje rezystorów nieliniowych?", a: "Warystor, termistor, fotorezystor, piezorezystor." },
+      { q: "Co to jest warystor?", a: "Element pp. (ZnO, SiC) o nieliniowej charakterystyce i(u)=K·uᵃ. Ochrona przepięciowa." },
+      { q: "Skąd nieliniowość warystora?", a: "Wpływ pola elektrycznego na rezystancję kontaktów między ziarnami polikryształu." },
+      { q: "Co to są materiały dielektryczne?", a: "Materiały o rezystywności ≥ 10⁸ Ω·m. Praktycznie bez swobodnych ładunków." },
+      { q: "Podaj przykłady dielektryków.", a: "Szkło, porcelana, guma, suche drewno, olej transformatorowy, próżnia." },
+      { q: "Co to jest prąd upływu w dielektryku?", a: "Ruch niewielkiej ilości swobodnych ładunków (zanieczyszczenia, defekty, wilgoć) w polu elektrycznym." },
+      { q: "Co to jest przebicie dielektryka?", a: "Gwałtowny wzrost prądu po przekroczeniu krytycznego pola. W stałych dielektrykach – trwałe uszkodzenie." },
+      { q: "Jakie są główne mechanizmy polaryzacji?", a: "Elektronowa, jonowa, dipolowa, spontaniczna (ferroelektryki), przestrzenna." },
+      { q: "Co to jest polaryzacja elektronowa?", a: "Przesunięcie środka ciężkości powłok elektronowych względem jądra. Szybka, małostratna." },
+      { q: "Co to jest polaryzacja dipolowa?", a: "Obrót trwałych dipoli. Silnie zależna od temperatury, generuje straty." },
+      { q: "Co to jest przenikalność elektryczna względna εr?", a: "Ile razy osłabnie pole elektryczne w dielektryku względem próżni (εr próżni = 1)." },
+      { q: "Co to jest wytrzymałość dielektryczna?", a: "Największe natężenie pola Ep, które nie powoduje przebicia. Ep = Up / d." },
+      { q: "Jakie wymagania stawia się dielektrykom do kondensatorów?", a: "Duża εr, mały TWε, duża wytrzymałość, mała stratność, szeroki zakres T, stabilność." },
+      { q: "Co to jest stratność kondensatora (tg δ)?", a: "Współczynnik strat dielektrycznych. Idealny kondensator ma kąt fazowy 90°." },
+      { q: "Co to jest TWC?", a: "Temperaturowy współczynnik zmian pojemności: TWC = (1/C)·ΔC/ΔT." },
+      { q: "Jakie są główne rodzaje kondensatorów?", a: "Tworzywowe, ceramiczne, mikowe, papierowe, szklane, elektrolityczne." },
+      { q: "Czym charakteryzują się kondensatory elektrolityczne?", a: "Duże pojemności, znaczny prąd upływu, wąski zakres f i T. Trwałość ograniczona wysychaniem elektrolitu." },
+      { q: "Czym różnią się kondensatory tantalowe od aluminiowych?", a: "Większa niezawodność, mniejsze prądy upływu, mniejsza objętość, szerszy zakres T, niższe napięcia (≤125 V)." },
+      { q: "Co to jest superkondensator?", a: "Kondensator o bardzo dużej pojemności (>1000 F), niskim napięciu (~2,5 V). Magazynowanie energii." },
+      { q: "Jak dzielimy materiały magnetyczne?", a: "Diamagnetyki, paramagnetyki, ferromagnetyki." },
+      { q: "Co charakteryzuje diamagnetyki?", a: "Brak trwałych dipoli. Słabo magnetyzują się przeciwnie do pola. χ < 0. Przykłady: Cu, Au, Ag." },
+      { q: "Co charakteryzuje paramagnetyki?", a: "Własny moment magnetyczny, słaba magnetyzacja zgodnie z polem. μr nieco > 1. Przykłady: Pt, Al, Na." },
+      { q: "Co charakteryzuje ferromagnetyki?", a: "Struktura domenowa, silna magnetyzacja, remanencja. Powyżej T_Curie → paramagnetyki. Fe, Ni, Co." },
+      { q: "Co to jest temperatura Curie?", a: "Temperatura, powyżej której ferromagnetyk staje się paramagnetykiem." },
+      { q: "Czym różnią się materiały magnetycznie miękkie od twardych?", a: "Miękkie: łatwo i nietrwale magnesowane, wąska pętla (Hc < 240 A/m). Twarde: szeroka pętla (Hc > 3500 A/m)." },
+      { q: "Jakie grupy materiałów magnetycznych stosuje się w przetwornicach DC-DC?", a: "Ferryty, rdzenie proszkowe, materiały amorficzne, nanokrystaliczne." },
+      { q: "Czym charakteryzują się ferryty?", a: "Ceramika (Fe₂O₃ + Zn/Mn lub Zn/Ni). Wysoka μ, Bs = 300–500 mT, silna zależność od T." },
+      { q: "Jakie wymagania stawia się materiałom magnetycznym?", a: "Duża μr, odpowiednia Hc i Br, małe straty, wysoka T_Curie, dobra wytrzymałość, niski koszt." },
+      { q: "Jakie są podstawowe elementy transformatora?", a: "Uzwojenie pierwotne, uzwojenie wtórne, rdzeń ferromagnetyczny." },
+      { q: "Co to jest przekładnia transformatora?", a: "Stosunek liczby zwojów n2/n1. Określa stosunek napięć." },
+      { q: "Jak działa transformator?", a: "Prąd przemienny w uzwojeniu pierwotnym wytwarza zmienny strumień w rdzeniu, który indukuje SEM w uzwojeniu wtórnym." }
+    ];
+
+    // ==================== FISZKI LOGIKA ====================
+    let cards = [...allCards];
+    let currentIndex = 0;
+    let known = new Set(JSON.parse(localStorage.getItem('knownCards') || '[]'));
+    let showOnlyUnknown = false;
+
+    function saveKnown() {
+      localStorage.setItem('knownCards', JSON.stringify([...known]));
+    }
+
+    function getOriginalIndex(card) {
+      return allCards.findIndex(c => c.q === card.q);
+    }
+
+    function getVisibleCards() {
+      if (showOnlyUnknown) {
+        return cards.filter(c => !known.has(getOriginalIndex(c)));
+      }
+      return cards;
+    }
+
+    function updateStats() {
+      const visible = getVisibleCards();
+      const total = allCards.length;
+      const knownCount = known.size;
+      const unknownCount = total - knownCount;
+      document.getElementById('stats').innerHTML = 
+        `Karta <strong>${currentIndex + 1}</strong> / ${visible.length} &nbsp;•&nbsp; 
+         Umiem: <strong style="color:#16a34a">${knownCount}</strong> &nbsp;•&nbsp; 
+         Nie umiem: <strong style="color:#dc2626">${unknownCount}</strong>`;
+      document.getElementById('progressFill').style.width = 
+        (visible.length ? ((currentIndex + 1) / visible.length * 100) : 0) + '%';
+    }
+
+    function updateStatusButtons() {
+      const visible = getVisibleCards();
+      if (visible.length === 0) {
+        document.getElementById('statusInfo').textContent = '';
+        return;
+      }
+      const card = visible[currentIndex];
+      const idx = getOriginalIndex(card);
+      const isKnown = known.has(idx);
+      document.getElementById('statusInfo').textContent = isKnown 
+        ? 'Status: Umiem ✓ (możesz zmienić na „Nie umiem”)' 
+        : 'Status: Nie umiem (możesz oznaczyć jako „Umiem”)';
+      document.getElementById('btnMarkKnown').disabled = isKnown;
+      document.getElementById('btnMarkUnknown').disabled = !isKnown && known.has(idx) === false && false; // always allow
+      // Better: both always enabled, just change state
+      document.getElementById('btnMarkKnown').disabled = false;
+      document.getElementById('btnMarkUnknown').disabled = false;
+    }
+
+    function showCard() {
+      const visible = getVisibleCards();
+      if (visible.length === 0) {
+        document.getElementById('cardQuestion').textContent = 'Brak fiszek do wyświetlenia 🎉';
+        document.getElementById('cardAnswer').textContent = 'Wszystkie oznaczone jako znane!';
+        document.getElementById('statusInfo').textContent = '';
+        updateStats();
+        return;
+      }
+      if (currentIndex >= visible.length) currentIndex = 0;
+      const card = visible[currentIndex];
+      document.getElementById('cardQuestion').textContent = card.q;
+      document.getElementById('cardAnswer').textContent = card.a;
+      document.getElementById('flashcard').classList.remove('flipped');
+      updateStats();
+      updateStatusButtons();
+    }
+
+    function flipCard() {
+      document.getElementById('flashcard').classList.toggle('flipped');
+    }
+
+    function nextCard() {
+      const visible = getVisibleCards();
+      if (visible.length === 0) return;
+      currentIndex = (currentIndex + 1) % visible.length;
+      showCard();
+    }
+
+    function prevCard() {
+      const visible = getVisibleCards();
+      if (visible.length === 0) return;
+      currentIndex = (currentIndex - 1 + visible.length) % visible.length;
+      showCard();
+    }
+
+    function markKnown() {
+      const visible = getVisibleCards();
+      if (visible.length === 0) return;
+      const card = visible[currentIndex];
+      const idx = getOriginalIndex(card);
+      known.add(idx);
+      saveKnown();
+      // automatycznie następną kartę
+      if (showOnlyUnknown) {
+        // po oznaczeniu karta znika z widoku – zostajemy na tym samym indeksie
+        if (currentIndex >= getVisibleCards().length) currentIndex = Math.max(0, getVisibleCards().length - 1);
+        showCard();
+      } else {
+        nextCard();
+      }
+    }
+
+    function markUnknown() {
+      const visible = getVisibleCards();
+      if (visible.length === 0) return;
+      const card = visible[currentIndex];
+      const idx = getOriginalIndex(card);
+      known.delete(idx);
+      saveKnown();
+      // automatycznie następną kartę
+      nextCard();
+    }
+
+    function shuffleCards() {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      currentIndex = 0;
+      showCard();
+    }
+
+    function resetProgress() {
+      if (confirm('Na pewno zresetować postęp (znane fiszki)?')) {
+        known.clear();
+        saveKnown();
+        currentIndex = 0;
+        showCard();
+      }
+    }
+
+    function toggleOnlyUnknown() {
+      showOnlyUnknown = !showOnlyUnknown;
+      document.getElementById('btnOnlyUnknown').textContent = 
+        showOnlyUnknown ? 'Pokaż wszystkie' : 'Pokaż tylko nieznane';
+      currentIndex = 0;
+      showCard();
+    }
+
+    // ==================== TEST (QUIZ) ====================
+    // Generate multiple choice from flashcards
+    function makeQuizQuestions() {
+      const shuffled = [...allCards].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, 25).map(card => {
+        // pick 3 wrong answers
+        const wrongs = allCards
+          .filter(c => c.a !== card.a)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3)
+          .map(c => c.a);
+        const options = [card.a, ...wrongs].sort(() => Math.random() - 0.5);
+        return {
+          question: card.q,
+          options: options,
+          correct: card.a
+        };
+      });
+    }
+
+    let quizQuestions = [];
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+    let selectedOption = null;
+
+    function startQuiz() {
+      quizQuestions = makeQuizQuestions();
+      quizIndex = 0;
+      quizScore = 0;
+      quizAnswered = false;
+      selectedOption = null;
+      showQuizQuestion();
+    }
+
+    function showQuizQuestion() {
+      if (quizIndex >= quizQuestions.length) {
+        document.getElementById('quizQuestionText').textContent = 
+          `Koniec testu! Twój wynik: ${quizScore} / ${quizQuestions.length}`;
+        document.getElementById('quizOptions').innerHTML = '';
+        document.getElementById('quizFeedback').textContent = '';
+        document.getElementById('btnCheckQuiz').style.display = 'none';
+        document.getElementById('btnNextQuiz').style.display = 'none';
+        document.getElementById('quizNum').textContent = quizQuestions.length;
+        document.getElementById('quizScore').textContent = quizScore;
+        document.getElementById('quizTotal').textContent = quizQuestions.length;
+        return;
+      }
+
+      const q = quizQuestions[quizIndex];
+      document.getElementById('quizQuestionText').textContent = q.question;
+      document.getElementById('quizNum').textContent = quizIndex + 1;
+      document.getElementById('quizTotal').textContent = quizQuestions.length;
+      document.getElementById('quizScore').textContent = quizScore;
+      document.getElementById('quizFeedback').textContent = '';
+      document.getElementById('quizFeedback').className = 'quiz-feedback';
+      document.getElementById('btnCheckQuiz').style.display = 'inline-block';
+      document.getElementById('btnNextQuiz').style.display = 'none';
+      quizAnswered = false;
+      selectedOption = null;
+
+      const opts = document.getElementById('quizOptions');
+      opts.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+      q.options.forEach((opt, i) => {
+        const div = document.createElement('div');
+        div.className = 'quiz-option';
+        div.textContent = letters[i] + ')  ' + opt;
+        div.onclick = () => selectQuizOption(div, opt);
+        opts.appendChild(div);
+      });
+    }
+
+    function selectQuizOption(el, value) {
+      if (quizAnswered) return;
+      document.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedOption = value;
+    }
+
+    function checkQuizAnswer() {
+      if (quizAnswered || selectedOption === null) {
+        if (selectedOption === null) {
+          document.getElementById('quizFeedback').textContent = 'Wybierz odpowiedź!';
+          document.getElementById('quizFeedback').className = 'quiz-feedback wrong';
+        }
+        return;
+      }
+      quizAnswered = true;
+      const q = quizQuestions[quizIndex];
+      const options = document.querySelectorAll('.quiz-option');
+      options.forEach(o => {
+        const text = o.textContent.substring(3).trim(); // remove "A) "
+        if (text === q.correct) o.classList.add('correct');
+        else if (o.classList.contains('selected') && text !== q.correct) o.classList.add('wrong');
+      });
+
+      if (selectedOption === q.correct) {
+        quizScore++;
+        document.getElementById('quizFeedback').textContent = '✓ Poprawnie!';
+        document.getElementById('quizFeedback').className = 'quiz-feedback correct';
+      } else {
+        document.getElementById('quizFeedback').textContent = '✗ Źle. Poprawna odpowiedź jest podświetlona na zielono.';
+        document.getElementById('quizFeedback').className = 'quiz-feedback wrong';
+      }
+      document.getElementById('quizScore').textContent = quizScore;
+      document.getElementById('btnCheckQuiz').style.display = 'none';
+      document.getElementById('btnNextQuiz').style.display = 'inline-block';
+    }
+
+    function nextQuizQuestion() {
+      quizIndex++;
+      showQuizQuestion();
+    }
+
+    function restartQuiz() {
+      startQuiz();
+    }
+
+    // ==================== GRA REZYSTORY ====================
+    const digits = [
+      { name: 'Czarny',  value: 0, hex: '#1a1a1a' },
+      { name: 'Brązowy', value: 1, hex: '#964B00' },
+      { name: 'Czerwony',value: 2, hex: '#dc2626' },
+      { name: 'Pomarańcz',value: 3, hex: '#f97316' },
+      { name: 'Żółty',   value: 4, hex: '#eab308' },
+      { name: 'Zielony', value: 5, hex: '#22c55e' },
+      { name: 'Niebieski',value: 6, hex: '#3b82f6' },
+      { name: 'Fioletowy',value: 7, hex: '#a855f7' },
+      { name: 'Szary',   value: 8, hex: '#6b7280' },
+      { name: 'Biały',   value: 9, hex: '#f8fafc' }
+    ];
+
+    const multipliers = [
+      { name: 'Czarny',   mult: 1,        hex: '#1a1a1a' },
+      { name: 'Brązowy',  mult: 10,       hex: '#964B00' },
+      { name: 'Czerwony', mult: 100,      hex: '#dc2626' },
+      { name: 'Pomarańcz',mult: 1000,     hex: '#f97316' },
+      { name: 'Żółty',    mult: 10000,    hex: '#eab308' },
+      { name: 'Zielony',  mult: 100000,   hex: '#22c55e' },
+      { name: 'Niebieski',mult: 1000000,  hex: '#3b82f6' },
+      { name: 'Fioletowy',mult: 10000000, hex: '#a855f7' },
+      { name: 'Złoty',    mult: 0.1,      hex: '#fbbf24' },
+      { name: 'Srebrny',  mult: 0.01,     hex: '#94a3b8' }
+    ];
+
+    const tolerances = [
+      { name: 'Brązowy', tol: '±1%',  hex: '#964B00' },
+      { name: 'Czerwony',tol: '±2%',  hex: '#dc2626' },
+      { name: 'Zielony', tol: '±0,5%',hex: '#22c55e' },
+      { name: 'Niebieski',tol:'±0,25%',hex:'#3b82f6' },
+      { name: 'Fioletowy',tol:'±0,1%', hex: '#a855f7' },
+      { name: 'Złoty',   tol: '±5%',  hex: '#fbbf24' },
+      { name: 'Srebrny', tol: '±10%', hex: '#94a3b8' }
+    ];
+
+    let currentResistor = null;
+    let score = 0;
+    let streak = 0;
+
+    function randomFrom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function formatResistance(ohms) {
+      if (ohms >= 1e6) {
+        const v = ohms / 1e6;
+        return (Number.isInteger(v) ? v : v.toFixed(2).replace(/\.?0+$/, '')) + ' MΩ';
+      }
+      if (ohms >= 1e3) {
+        const v = ohms / 1e3;
+        return (Number.isInteger(v) ? v : v.toFixed(2).replace(/\.?0+$/, '')) + ' kΩ';
+      }
+      if (ohms < 1) return ohms.toFixed(2) + ' Ω';
+      return (Number.isInteger(ohms) ? ohms : ohms.toFixed(1)) + ' Ω';
+    }
+
+    function newResistor() {
+      // 5-band: digit1, digit2, digit3, multiplier, tolerance
+      const d1 = randomFrom(digits.slice(1)); // 1-9
+      const d2 = randomFrom(digits);
+      const d3 = randomFrom(digits);
+      // prefer common multipliers
+      const mult = randomFrom(multipliers.slice(0, 8));
+      const tol = randomFrom([
+        tolerances[5], // złoty 5%
+        tolerances[6], // srebrny 10%
+        tolerances[0], // brązowy 1%
+        tolerances[1], // czerwony 2%
+        tolerances[2]  // zielony 0.5%
+      ]);
+
+      const value = (d1.value * 100 + d2.value * 10 + d3.value) * mult.mult;
+
+      currentResistor = { bands: [d1, d2, d3, mult, tol], value };
+
+      const body = document.getElementById('resistorBody');
+      body.innerHTML = '';
+      currentResistor.bands.forEach((b, i) => {
+        const band = document.createElement('div');
+        band.className = 'band' + (i === 4 ? ' tolerance' : '');
+        band.style.background = b.hex;
+        if (b.hex === '#f8fafc') band.style.border = '1px solid #94a3b8';
+        body.appendChild(band);
+      });
+
+      document.getElementById('bandInfo').textContent = 
+        `${d1.name} · ${d2.name} · ${d3.name} · ${mult.name} · ${tol.name} (${tol.tol})`;
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('feedback').className = 'feedback';
+      document.getElementById('guessValue').value = '';
+      document.getElementById('guessUnit').value = '1';
+    }
+
+    function checkGuess() {
+      if (!currentResistor) return;
+      const val = parseFloat(document.getElementById('guessValue').value);
+      const unit = parseFloat(document.getElementById('guessUnit').value);
+      if (isNaN(val)) {
+        document.getElementById('feedback').textContent = 'Podaj liczbę!';
+        document.getElementById('feedback').className = 'feedback wrong';
+        return;
+      }
+      const guess = val * unit;
+      const correct = currentResistor.value;
+      const ok = Math.abs(guess - correct) / (correct || 1) < 0.02 || Math.abs(guess - correct) < 0.5;
+
+      const fb = document.getElementById('feedback');
+      if (ok) {
+        score += 10 + streak * 2;
+        streak++;
+        fb.textContent = `✓ Dobrze! ${formatResistance(correct)}`;
+        fb.className = 'feedback correct';
+      } else {
+        streak = 0;
+        fb.textContent = `✗ Źle. Poprawna wartość: ${formatResistance(correct)}`;
+        fb.className = 'feedback wrong';
+      }
+      document.getElementById('score').textContent = score;
+      document.getElementById('streak').textContent = streak;
+    }
+
+    function toggleColorTable() {
+      const wrap = document.getElementById('colorTableWrap');
+      const btn = document.getElementById('btnToggleTable');
+      wrap.classList.toggle('visible');
+      btn.textContent = wrap.classList.contains('visible') 
+        ? 'Ukryj tabelę kolorów' 
+        : 'Pokaż tabelę kolorów';
+    }
+
+    // ==================== NAVIGATION ====================
+    function showSection(name) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('section-' + name).classList.add('active');
+      document.getElementById('btn-' + name).classList.add('active');
+      if (name === 'test' && quizQuestions.length === 0) startQuiz();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (document.getElementById('section-fiszki').classList.contains('active')) {
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextCard(); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); prevCard(); }
+        if (e.key === 'Enter') { e.preventDefault(); flipCard(); }
+      }
+      if (document.getElementById('section-rezystory').classList.contains('active')) {
+        if (e.key === 'Enter') { e.preventDefault(); checkGuess(); }
+      }
+    });
+
+    // INIT
+    showCard();
+    newResistor();
+  </script>
+</body>
+</html>
